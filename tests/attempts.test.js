@@ -64,3 +64,12 @@ test('rejects bad input with readable messages', async () => {
   assert.equal((await handle({ method: 'POST', route: 'attempts', body: { ...finish(s.body.attemptId), correct: 6, total: 5 }, principal: sam }, ctx)).status, 400);
   assert.equal((await handle({ method: 'POST', route: 'attempts', body: { action: 'nope', moduleId: 'm' }, principal: sam }, ctx)).status, 400);
 });
+
+test('recording is reported off until storage is set up', async () => {
+  const { handle } = await import('../api/src/attempts-core.js');
+  const { MemoryStore } = await import('../api/src/stores.js');
+  const ctx = { store: new MemoryStore(), storageReady: false };
+  assert.equal((await handle({ method: 'GET', route: 'health' }, ctx)).body.ok, false);
+  assert.equal((await handle({ method: 'POST', route: 'attempts', body: { action: 'start' } }, ctx)).status, 503);
+  assert.equal((await handle({ method: 'GET', route: 'health' }, { store: new MemoryStore() })).body.ok, true);
+});

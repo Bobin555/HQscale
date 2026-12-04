@@ -41,14 +41,17 @@ const fail = (status, error) => ({ status, body: { error } });
 /**
  * Handles one API request.
  * @param {object} req  { method, route: 'health'|'attempts', query, body, principal }
- * @param {object} ctx  { store, now?: () => Date, allowAnonymous?: boolean, openAdmin?: boolean }
+ * @param {object} ctx  { store, now?: () => Date, allowAnonymous?: boolean, openAdmin?: boolean, storageReady?: boolean }
  */
 export async function handle(req, ctx) {
   const { method, route, query = {}, body, principal } = req;
   const now = () => (ctx.now ? ctx.now() : new Date()).toISOString();
 
-  if (route === 'health') return { status: 200, body: { ok: true, signedIn: !!principal } };
+  // Without a place to keep records (ctx.storageReady === false) recording is reported as off,
+  // so the app doesn't collect results that would be lost.
+  if (route === 'health') return { status: 200, body: { ok: ctx.storageReady !== false, signedIn: !!principal } };
   if (route !== 'attempts') return fail(404, 'Not found');
+  if (ctx.storageReady === false) return fail(503, 'Training records storage is not set up yet (HQSCALE_STORAGE).');
 
   if (method === 'GET') {
     const isAdmin = principal?.roles.includes(ADMIN_ROLE) || ctx.openAdmin;

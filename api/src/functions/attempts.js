@@ -8,13 +8,14 @@ import { handle, readPrincipal } from '../attempts-core.js';
 import { storeFromEnv } from '../stores.js';
 
 const store = storeFromEnv();
+const storageReady = !!(process.env.HQSCALE_STORAGE || process.env.AzureWebJobsStorage);
 
 function route(name) {
   return async (request) => {
     const body = request.method === 'POST' ? await request.json().catch(() => null) : null;
     const res = await handle(
       { method: request.method, route: name, query: Object.fromEntries(request.query), body, principal: readPrincipal(request.headers.get('x-ms-client-principal')) },
-      { store, allowAnonymous: process.env.HQSCALE_ALLOW_ANONYMOUS === 'true' },
+      { store, storageReady, allowAnonymous: process.env.HQSCALE_ALLOW_ANONYMOUS === 'true' },
     );
     return { status: res.status, jsonBody: res.body };
   };
